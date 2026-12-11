@@ -358,7 +358,7 @@ function renderHud(){
   inp.disabled=lock;$('#hAmt').disabled=lock||canPay<=0;$('#hAmt').placeholder=canPay>0?'Trả tối đa '+n0(canPay)+' chip':'Không có gì để trả';
   $('#hBorrow').disabled=lock;$('#hBorrow').textContent='Vay thêm '+n0(game.buyIn);
   $('#hRepay').disabled=lock||canPay<=0;
-  $('#hQuit').textContent=me.left?'Quay lại bàn':(quitArm?'Bấm lần nữa để rời bàn (tự bỏ bài + tất toán)':'Rời bàn');
+  $('#hQuit').textContent=me.left?(chipsOf(me)<=0?'Quay lại bàn (vay '+n0(game.buyIn)+' chip)':'Quay lại bàn'):(quitArm?'Bấm lần nữa để rời bàn (tự bỏ bài + tất toán)':'Rời bàn');
   $('#hPay').disabled=!!game.ended;$('#hPay').textContent=me.returned?'✓ Đã tất toán (bấm để mở lại)':'Tất toán: dùng chip trả hết nợ';
 }
 const initials=n=>n.trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
@@ -373,13 +373,13 @@ function renderTable(){
   $('#pot').textContent=n0(debt)+' chip';$('#potv').textContent=vnd(debt*game.rate)+' · đã cho vay '+n0(lent)+(paid?' · đã thu '+n0(paid):'');
   const tb=$('#tbl'),tall=tb.clientHeight>tb.clientWidth*1.05;tb.classList.toggle('tall',tall);
   const me=myId(),sp=players.filter(p=>!p.left),seated=sp.some(p=>p.id===me),meLeft=players.some(p=>p.id===me&&p.left);
-  const list=seated?sp.slice():[{id:'',empty:true,back:meLeft}].concat(sp);
+  const list=seated?sp.slice():[{id:'',empty:true,back:meLeft,zero:meLeft&&chipsOf(players.find(q=>q.id===me))<=0}].concat(sp);
   const n=list.length,mi=Math.max(0,list.findIndex(p=>seated?p.id===me:p.empty));
   const rx=tall?38:44,ry=tall?42:41;
   $('#seats').innerHTML=list.map((p,i)=>{
     const k=(i-mi+n)%n,th=Math.PI/2+2*Math.PI*k/Math.max(n,1);
     const x=50+rx*Math.cos(th),y=50+ry*Math.sin(th),pos='left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%';
-    if(p.empty)return game.ended?'':'<button type="button" class="seat empty me" data-empty="1" style="'+pos+'"><span class="av">+</span><b>'+(p.back?'Quay lại bàn':'Ngồi vào bàn')+'</b><span class="mny" style="color:#cfe8da">vay '+esc(n0(game.buyIn))+' chip</span></button>';
+    if(p.empty)return game.ended?'':'<button type="button" class="seat empty me" data-empty="1" style="'+pos+'"><span class="av">+</span><b>'+(p.back?'Quay lại bàn':'Ngồi vào bàn')+'</b><span class="mny" style="color:#cfe8da">'+(p.back&&!p.zero?'':'vay '+esc(n0(game.buyIn))+' chip')+'</span></button>';
     const ci=players.indexOf(p),stack=chipsOf(p),dt=debtOf(p),nt=netOf(p),hh=H(),inH=!!hh&&hh.seats.includes(p.id),fo=inH&&!!hh.folded[p.id],sb=inH?(hh.sbets[p.id]||0):0,isD=!!hh&&hh.dealer===p.id,tu=!!hh&&hh.stage==='bet'&&hh.turn===p.id;
     return '<button type="button" class="seat'+(p.id===me?' me':'')+(fo?' fold':'')+(tu?' turn':'')+(winSel.has(p.id)?' sel':'')+'" data-id="'+esc(p.id)+'" style="'+pos+'"><span class="av" style="background:'+COLORS[ci%COLORS.length]+'">'+esc(initials(p.name))+'</span><b>'+esc(p.name)+'</b><span class="stk num"><i></i>'+esc(n0(stack))+'</span><span class="debt num">nợ '+esc(n0(dt))+'</span>'+(sb?'<span class="bet num">cược '+esc(n0(sb))+'</span>':'')+(inH&&!fo&&stack===0?'<span class="tag2">ALL-IN</span>':'')+(fo?'<span class="tag2">Bỏ bài</span>':'')+(isD?'<span class="dbtn">D</span>':'')+'<span class="dl num '+(nt>0?'w':nt<0?'l':'')+'">'+esc(sgn(nt*game.rate))+'</span>'+(p.returned?'<span class="ok">✓ tất toán</span>':'')+'</button>';
   }).join('');
@@ -523,7 +523,9 @@ function resolve(h,ch,res){
 }
 async function commit(h,ch,before,extra){
   busy=true;
-  try{for(const p of players)if(ch[p.id]!==before[p.id])await upd(p,{cashOut:ch[p.id]});
+  const prev=H(),bust=(!h.active&&prev)?prev.seats.filter(i=>ch[i]===0&&players.some(p=>p.id===i&&!p.left)):[];
+  if(bust.length){extra=Object.assign({},extra||{});const t=bust.map(pname).join(', ')+' hết chip, rời bàn';extra.lastWin={text:((extra.lastWin&&extra.lastWin.text)||'')+(extra.lastWin&&extra.lastWin.text?' · ':'')+t}}
+  try{for(const p of players){const d={};if(ch[p.id]!==before[p.id])d.cashOut=ch[p.id];if(bust.includes(p.id))Object.assign(d,{left:true,returned:true});if(Object.keys(d).length)await upd(p,d)}
     await save(()=>db.doc('games/'+gid).update(Object.assign({hand:h},extra||{})));}
   finally{busy=false;if(game)renderAbar()}
 }
@@ -613,7 +615,7 @@ $('#cancelB').addEventListener('click',()=>{if(!cancelArm){cancelArm=true;$('#ca
 $('#seats').addEventListener('click',e=>{
   const b=e.target.closest('.seat');if(!b)return;
   if(winMode){const h=H(),id=b.dataset.id;if(!id||!h||!h.seats.includes(id)||h.folded[id])return;winSel.has(id)?winSel.delete(id):winSel.add(id);updWin();renderTable();return}
-  if(b.dataset.empty){const mp=players.find(p=>p.id===myId()&&p.left);if(mp){upd(mp,{left:false,returned:false});return}openDrawer($('#joinF'));setTimeout(()=>$('#jName').focus({preventScroll:true}),350);return}
+  if(b.dataset.empty){const mp=players.find(p=>p.id===myId()&&p.left);if(mp){rejoin(mp);return}openDrawer($('#joinF'));setTimeout(()=>$('#jName').focus({preventScroll:true}),350);return}
   const seated=players.some(p=>p.id===myId()&&!p.left);
   if(!seated){const p=players.find(x=>x.id===b.dataset.id);if(!p)return;claimId=p.id;const c=$('#claimB');c.hidden=false;c.textContent='Tôi là '+p.name+' – ngồi vào ghế này';openDrawer($('#joinF'));return}
   if(b.dataset.id===myId()){openDrawer($('#hud'));return}
@@ -633,6 +635,7 @@ $('#hRepay').addEventListener('click',()=>{const p=meP();if(p){repay(p,$('#hAmt'
 $('#hIn').addEventListener('change',()=>{const p=meP();if(p&&!p.returned)setChips(p,$('#hIn').value,$('#hIn'))});
 $('#hAmt').addEventListener('keydown',e=>{if(e.key==='Enter')$('#hRepay').click()});
 let quitArm=false;
+function rejoin(p){const c=chipsOf(p);if(c<=0)return upd(p,{left:false,returned:false,buyIn:(p.buyIn||0)+game.buyIn,cashOut:game.buyIn});return upd(p,{left:false,returned:false})}
 async function leaveTable(p){
   if(busy)return;
   const h0=H();
@@ -647,7 +650,7 @@ async function leaveTable(p){
   status('');
 }
 $('#hQuit').addEventListener('click',()=>{const p=meP();if(!p)return;
-  if(p.left){upd(p,{left:false,returned:false});return}
+  if(p.left){rejoin(p);return}
   if(!quitArm){quitArm=true;renderHud();setTimeout(()=>{quitArm=false;if(game)renderHud()},4000);return}
   quitArm=false;closeDrawer();leaveTable(p)});
 $('#hLeave').addEventListener('click',()=>{try{localStorage.removeItem('me-'+gid)}catch(e){}closeDrawer();renderGame()});
