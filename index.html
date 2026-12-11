@@ -96,7 +96,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
     <div><label for="cBuy">Vay mỗi lần (chip)</label><input id="cBuy" inputmode="numeric" value="20"></div>
     <button type="submit">Tạo bàn</button>
   </form>
-  <h2 style="margin-top:36px">Bàn đã vào trên máy này</h2>
+  <h2 style="margin-top:36px">Các bàn đang mở</h2>
   <ul class="glist" id="glist"><li class="msg">Đang tải…</li></ul>
 </div></main>
 
@@ -241,7 +241,7 @@ function figs(list){$('#figs').innerHTML=list.map(([k,v])=>'<div>'+esc(k)+'<b cl
 const myId=()=>gid&&store.get('me-'+gid);
 
 function renderHome(){
-  $('#glist').innerHTML=games.length?games.map(g=>'<li><a href="#g-'+esc(g.id)+'"><span><b>'+esc(g.name)+'</b><br><small>1 chip = '+esc(vnd(g.rate))+' · buy-in '+esc(n0(g.buyIn))+' chip · '+esc(new Date(g.createdAt).toLocaleDateString('vi-VN'))+'</small></span>'+(g.ended?'<span class="ended">Đã xong</span>':'<span aria-hidden="true">→</span>')+'</a></li>').join(''):'<li class="msg">Chưa có bàn nào. Tạo bàn mới ở trên, hoặc mở link bàn bạn bè gửi.</li>';
+  $('#glist').innerHTML=games.length?games.map(g=>'<li><a href="#g-'+esc(g.id)+'"><span><b>'+esc(g.name)+'</b><br><small>1 chip = '+esc(vnd(g.rate))+' · mỗi người vay '+esc(n0(g.buyIn))+' chip · '+esc(new Date(g.createdAt).toLocaleDateString('vi-VN'))+'</small></span>'+(g.ended?'<span class="ended">Đã xong</span>':'<span aria-hidden="true">→</span>')+'</a></li>').join(''):'<li class="msg">Chưa có bàn nào. Tạo bàn mới ở trên – bạn bè mở link này sẽ thấy bàn của bạn.</li>';
 }
 
 function route(){
@@ -474,7 +474,17 @@ function ntfyAdapter(){
   const LIST='pk-games',G={};let listSubs=new Set();
   const loadList=()=>{try{return JSON.parse(localStorage.getItem(LIST)||'[]')}catch(e){return []}};
   const saveList=l=>{try{localStorage.setItem(LIST,JSON.stringify(l.slice(0,30)))}catch(e){}};
-  const notifyList=()=>{const docs=loadList().map(g=>({id:g.id,data:()=>g}));listSubs.forEach(cb=>cb({docs}))};
+  const LOBBY='pkchip-macphuphong-sanh',lobby={},gone=new Set();let lobbyES=null;
+  const notifyList=()=>{const all={};for(const g of loadList())if(!gone.has(g.id))all[g.id]=g;for(const id in lobby)all[id]=Object.assign({},all[id]||{},lobby[id],{id});
+    const docs=Object.values(all).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,40).map(g=>({id:g.id,data:()=>g}));listSubs.forEach(cb=>cb({docs}))};
+  const lobbyPub=ev=>fetch(BASE+LOBBY,{method:'POST',body:JSON.stringify(ev)}).catch(()=>{});
+  function openLobby(){
+    if(lobbyES)return;const seen=new Set();
+    lobbyES=new EventSource(BASE+LOBBY+'/sse?since=all');
+    lobbyES.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;if(seen.has(m.id))return;seen.add(m.id);const ev=JSON.parse(m.message);if(!ev||typeof ev.id!=='string'||!/^[a-z0-9]{4,20}$/.test(ev.id))return;
+      if(ev.op==='delete'){delete lobby[ev.id];gone.add(ev.id)}else if(!gone.has(ev.id)){const d=ev.data||{};lobby[ev.id]=Object.assign({},lobby[ev.id]||{},{name:String(d.name||lobby[ev.id]?.name||'Bàn poker').slice(0,60),rate:Number(d.rate??lobby[ev.id]?.rate)||1000,buyIn:Number(d.buyIn??lobby[ev.id]?.buyIn)||20,createdAt:Number(d.createdAt??lobby[ev.id]?.createdAt)||m.time*1000,ended:!!(d.ended??lobby[ev.id]?.ended)})}
+      notifyList()}catch(err){}};
+  }
   const remember=(id,meta)=>{const l=loadList().filter(g=>g.id!==id);if(meta)l.unshift(Object.assign({id},meta));saveList(l);notifyList()};
   function game(gid){
     if(G[gid])return G[gid];
@@ -496,11 +506,11 @@ function ntfyAdapter(){
   const parse=p=>{const a=p.split('/');return{gid:a[1],rel:a.length>=4?'players/'+a[3]:''}};
   const doc=p=>{const {gid,rel}=parse(p);return{
     onSnapshot(cb){const g=game(gid);const f=rel===''?()=>cb({exists:!!g.meta,metadata:{fromCache:!g.ready},data:()=>g.meta}):()=>cb({exists:!!g.players[rel.slice(8)],metadata:{fromCache:!g.ready},data:()=>g.players[rel.slice(8)]});g.subs.add(f);if(g.meta||g.ready)f();return()=>g.subs.delete(f)},
-    set:d=>game(gid).pub({op:'set',path:rel,data:d}),
-    update:d=>game(gid).pub({op:'update',path:rel,data:d}),
-    delete:()=>{if(rel==='')remember(gid,null);return game(gid).pub({op:'delete',path:rel})}}};
+    set:async d=>{await game(gid).pub({op:'set',path:rel,data:d});if(rel==='')lobbyPub({op:'set',id:gid,data:{name:d.name,rate:d.rate,buyIn:d.buyIn,createdAt:d.createdAt,ended:!!d.ended}})},
+    update:async d=>{await game(gid).pub({op:'update',path:rel,data:d});if(rel===''&&'ended' in d)lobbyPub({op:'update',id:gid,data:{ended:!!d.ended}})},
+    delete:async()=>{if(rel===''){remember(gid,null);gone.add(gid);delete lobby[gid];lobbyPub({op:'delete',id:gid})}return game(gid).pub({op:'delete',path:rel})}}};
   const collection=p=>{const q={orderBy(){return q},limit(){return q},onSnapshot(cb){
-    if(p==='games'){listSubs.add(cb);setTimeout(notifyList,0);return()=>listSubs.delete(cb)}
+    if(p==='games'){listSubs.add(cb);openLobby();setTimeout(notifyList,0);return()=>listSubs.delete(cb)}
     const g=game(p.split('/')[1]);const f=()=>cb({docs:Object.entries(g.players).sort((a,b)=>(a[1].joinedAt||0)-(b[1].joinedAt||0)).map(([id,v])=>({id,data:()=>v}))});
     g.subs.add(f);f();return()=>g.subs.delete(f)}};return q};
   return {doc,collection};
