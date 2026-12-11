@@ -16,6 +16,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1410);--ink:light-dark(#12201a,#e8efe9);--mute:light-dark(#5d6e66,#93a69c);--line:light-dark(#dfe6e2,#21332a);--card:light-dark(#f5f8f6,#122019);--felt:#0e5a3a;--felt2:#0a4129;--red:#d62839;--win:light-dark(#0f7a48,#4fd18b);--lose:light-dark(#c4202f,#ff7b86)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-weight:800;line-height:1.08;text-wrap:balance;margin:0}
 h2{font-size:24px;margin-bottom:14px}
@@ -119,8 +120,8 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 @media(max-width:600px){.join{grid-template-columns:1fr}.row{grid-template-columns:minmax(0,1fr) auto}.row .who{grid-column:1}.row .net{grid-column:2;grid-row:1}.row .buy{grid-column:1/-1}.row>div:nth-child(3){grid-column:1}.row .pay{grid-column:2}.head{display:none}.lb{display:block}}
 </style>
 <style>
-.tbl{position:relative;aspect-ratio:16/10;margin:0 auto 28px;max-width:760px}
-.felt-o{position:absolute;inset:11% 9%;border-radius:999px;background:radial-gradient(ellipse at 50% 40%,#17804f,var(--felt) 55%,var(--felt2));box-shadow:0 0 0 10px #5a3518,0 0 0 13px #3a210d,0 18px 40px #0005,inset 0 0 40px #0006;display:grid;place-items:center}
+.tbl{position:relative;flex:1;width:100%;max-width:1000px;margin:10px auto 84px;min-height:400px}
+.felt-o{position:absolute;inset:15% 11%;border-radius:999px;background:radial-gradient(ellipse at 50% 40%,#17804f,var(--felt) 55%,var(--felt2));box-shadow:0 0 0 10px #5a3518,0 0 0 13px #3a210d,0 18px 40px #0005,inset 0 0 40px #0006;display:grid;place-items:center}
 .mid{text-align:center;color:#fff}.mid small{display:block;color:#cfe8da;font-size:13px}.mid b{font-size:clamp(22px,5vw,36px);font-weight:800;line-height:1.1}
 .seat{position:absolute;transform:translate(-50%,-50%);width:96px;min-height:0;padding:6px 4px;border-radius:14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);box-shadow:0 6px 16px #0002;display:grid;justify-items:center;gap:1px;font-weight:400;transition:transform .2s}
 .seat:hover{transform:translate(-50%,-50%) scale(1.05)}
@@ -143,13 +144,41 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 .hud .link,.jhint{background:none;color:#cfe8da;font-size:14px;font-weight:400;min-height:32px;padding:0;justify-self:start;text-decoration:underline}
 .jhint{grid-column:1/-1;color:var(--mute);text-decoration:none}
 @media(max-width:600px){.hc{grid-template-columns:1fr 1fr}.hc>div{grid-column:1/-1}}
-@media(max-width:600px){.tbl{aspect-ratio:3/4}.felt-o{inset:12% 14%}.seat{width:78px}.av{width:28px;height:28px;font-size:12px}}
+@media(max-width:600px){.felt-o{inset:12% 14%}.seat{width:78px}.av{width:28px;height:28px;font-size:12px}}
+body.ingame header{display:none}
+body.ingame{background:radial-gradient(120% 90% at 50% 45%,#1a4a33,#0a1912 75%);min-height:100dvh}
+body.ingame #status{position:relative;z-index:5}
+#game{min-height:100dvh;display:flex;flex-direction:column;padding:10px max(3vw,10px) 14px}
+.topbar{display:flex;align-items:center;gap:10px;color:#fff}
+.tb{width:44px;height:44px;min-height:44px;border-radius:12px;background:#ffffff1f;color:#fff;display:grid;place-items:center;font-size:20px;text-decoration:none;padding:0;border:0;flex:none}
+.tt{flex:1;text-align:center}.tt b{display:block;font-size:18px;line-height:1.2}.tt small{color:#cfe8da;font-size:13px}
+.tbl.tall .felt-o{inset:13% 15%}
+.seat .mny{font-size:12px;color:var(--mute);white-space:nowrap}
+.seat.empty{border:2px dashed #ffffffaa;background:#ffffff18;color:#fff;box-shadow:none}
+.seat.empty .av{background:#ffffff33}
+.scrim{position:fixed;inset:0;background:#0008;z-index:19}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg);color:var(--ink);transform:translateX(105%);transition:transform .25s ease;z-index:20;display:flex;flex-direction:column;box-shadow:-12px 0 30px #0006}
+.drawer.open{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dh .tb{background:var(--card);color:var(--ink)}
+.db{overflow-y:auto;padding:16px;flex:1;overscroll-behavior:contain}
+.db h2{font-size:20px;margin:26px 0 10px}
+.drawer .hud{margin:0 0 16px;max-width:none}
+.drawer .hc{grid-template-columns:1fr 1fr}.drawer .hc>div{grid-column:1/-1}
+.drawer .join{grid-template-columns:1fr;margin-bottom:16px}
+.drawer .row{grid-template-columns:minmax(0,1fr) auto}.drawer .row .who{grid-column:1}.drawer .row .net{grid-column:2;grid-row:1}.drawer .row .buy{grid-column:1/-1}.drawer .row>div:nth-child(3){grid-column:1}.drawer .row .pay{grid-column:2}.drawer .head{display:none}.drawer .lb{display:block}
+.drawer .msg{margin-top:0}
 </style>
-<main id="game" class="band" hidden><div class="wrap">
+<main id="game" hidden>
+  <div class="topbar"><a class="tb" id="back2" href="#" aria-label="Về danh sách bàn">←</a><div class="tt"><b id="gTitle"></b><small id="gSub"></small></div><button type="button" class="tb" id="menuB" aria-label="Mở menu">☰</button></div>
   <div class="tbl" id="tbl" aria-label="Bàn chơi">
     <div class="felt-o"><div class="mid"><small>Ngân hàng đã cho vay</small><b class="num" id="pot">0</b><small id="potv"></small></div></div>
     <div id="seats"></div>
   </div>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Menu">
+    <div class="dh"><b>Menu bàn</b><button type="button" class="tb" id="closeB" aria-label="Đóng menu">✕</button></div>
+    <div class="db" id="db">
   <div class="hud" id="hud" hidden>
     <div class="hn"><span class="av" id="hAv"></span><div><b id="hName"></b><small id="hDebt"></small></div><span class="hnet num" id="hNet"></span></div>
     <div class="hc">
@@ -162,21 +191,24 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
   <form class="join" id="joinF">
     <div><label for="jName" id="jLab">Tên của bạn</label><input id="jName" maxlength="30" required></div>
     <button type="submit" id="joinB">Vào bàn</button>
-    <small class="jhint" id="jHint">Đã có tên trên bàn? Bấm vào ghế của bạn để ngồi vào.</small>
+    <small class="jhint" id="jHint">Đã có tên trên bàn? Bấm vào ghế của bạn, hoặc nút dưới.</small>
+    <button type="button" class="ghost" id="claimB" hidden></button>
   </form>
   <h2>Người chơi</h2>
   <div class="rows" id="rows"></div>
   <div id="check"></div>
 
-  <h2 style="margin-top:36px">Quyết toán với ngân hàng</h2>
+  <h2>Quyết toán với ngân hàng</h2>
   <div id="settle"></div>
 
-  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:36px">
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px">
     <button class="ghost" id="endB">Kết thúc ván</button>
     <button class="ghost" id="delB">Xóa bàn</button>
   </div>
   <p class="msg">Gửi link bàn này vào nhóm chat. Ai mở link cũng tự nhập tên, ngồi vào bàn và vay chip được, không cần đăng nhập. <button type="button" class="ghost" id="copyLink" style="margin-top:8px">Sao chép link bàn</button></p>
-</div></main>
+    </div>
+  </aside>
+</main>
 
 <style>
 .tx{list-style:none;padding:0;margin:0}
@@ -210,7 +242,8 @@ function route(){
   const id=m?m[1]:null;
   if(id===gid)return;
   unG&&unG();unP&&unP();unG=unP=null;gid=id;game=null;players=[];$('#rows').innerHTML='';delArm=false;
-  $('#home').hidden=!!id;$('#game').hidden=!id;$('#back').hidden=!id;
+  $('#home').hidden=!!id;$('#game').hidden=!id;$('#back').hidden=!id;document.body.classList.toggle('ingame',!!id);closeDrawer();
+  $('#gTitle').textContent=id?'Đang mở bàn…':'';$('#gSub').textContent='';
   if(!id){$('#title').textContent='Bàn poker chia chip';$('#sub').textContent='Tạo bàn, gửi link vào nhóm. Mỗi người vay ngân hàng chip để chơi, cuối ván trả lại để biết ai thắng.';figs([]);return}
   $('#title').textContent='Đang mở bàn…';$('#sub').textContent='';
   if(!db)return;
@@ -227,6 +260,7 @@ function renderGame(){
   if(!game)return;
   const rate=game.rate,buy=players.reduce((a,p)=>a+(p.buyIn||0),0);
   $('#title').innerHTML=esc(game.name)+(game.ended?'<span class="tag">Đã xong</span>':'');
+  $('#gTitle').textContent=game.name+(game.ended?' · Đã xong':'');$('#gSub').textContent='1 chip = '+vnd(game.rate)+' · '+players.length+' người';
   $('#sub').textContent='1 chip = '+vnd(rate)+' · mỗi người vay '+n0(game.buyIn)+' chip ('+vnd(game.buyIn*rate)+')';
   const back=players.filter(p=>p.returned).reduce((a,p)=>a+(p.cashOut||0),0);
   figs([['Ngân hàng cho vay',n0(buy)+' chip'],['Đã trả về ngân hàng',n0(back)+' chip'],['Người chơi',String(players.length)]]);
@@ -262,15 +296,18 @@ function renderTable(){
   const buy=players.reduce((a,p)=>a+(p.buyIn||0),0);
   const back=players.filter(p=>p.returned).reduce((a,p)=>a+(p.cashOut||0),0),nr=players.filter(p=>p.returned).length;
   $('#pot').textContent=n0(buy)+' chip';$('#potv').textContent=vnd(buy*game.rate)+(nr?' · đã thu về '+n0(back)+' chip ('+nr+'/'+players.length+' người)':'');
-  const n=players.length,me=myId(),mi=Math.max(0,players.findIndex(p=>p.id===me));
-  const narrow=$('#tbl').clientWidth<600;
-  $('#seats').innerHTML=players.map((p,i)=>{
+  const tb=$('#tbl'),tall=tb.clientHeight>tb.clientWidth*1.05;tb.classList.toggle('tall',tall);
+  const me=myId(),seated=players.some(p=>p.id===me);
+  const list=seated?players.slice():[{id:'',empty:true}].concat(players);
+  const n=list.length,mi=Math.max(0,list.findIndex(p=>seated?p.id===me:p.empty));
+  const rx=tall?38:44,ry=tall?42:41;
+  $('#seats').innerHTML=list.map((p,i)=>{
     const k=(i-mi+n)%n,th=Math.PI/2+2*Math.PI*k/Math.max(n,1);
-    const x=50+(narrow?40:45)*Math.cos(th),y=50+(narrow?44:43)*Math.sin(th);
-    const stack=p.cashOut==null?(p.buyIn||0):p.cashOut,d=stack-(p.buyIn||0);
-    const ini=p.name.trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
-    return '<button type="button" class="seat'+(p.id===me?' me':'')+'" data-id="'+esc(p.id)+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%"><span class="av" style="background:'+COLORS[i%COLORS.length]+'">'+esc(ini)+'</span><b>'+esc(p.name)+'</b><span class="stk num"><i></i>'+esc(n0(stack))+'</span>'+(p.cashOut==null?'':'<span class="dl num '+(d>0?'w':d<0?'l':'')+'">'+esc((d>0?'+':'')+n0(d))+'</span>')+(p.returned?'<span class="ok">✓ đã trả NH</span>':'')+'</button>';
-  }).join('')||'';
+    const x=50+rx*Math.cos(th),y=50+ry*Math.sin(th),pos='left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%';
+    if(p.empty)return game.ended?'':'<button type="button" class="seat empty me" data-empty="1" style="'+pos+'"><span class="av">+</span><b>Ngồi vào bàn</b><span class="mny" style="color:#cfe8da">vay '+esc(n0(game.buyIn))+' chip</span></button>';
+    const ci=players.indexOf(p),stack=p.cashOut==null?(p.buyIn||0):p.cashOut,d=stack-(p.buyIn||0);
+    return '<button type="button" class="seat'+(p.id===me?' me':'')+'" data-id="'+esc(p.id)+'" style="'+pos+'"><span class="av" style="background:'+COLORS[ci%COLORS.length]+'">'+esc(initials(p.name))+'</span><b>'+esc(p.name)+'</b><span class="stk num"><i></i>'+esc(n0(stack))+'</span><span class="mny num">'+esc(vnd(stack*game.rate))+'</span>'+(d!==0?'<span class="dl num '+(d>0?'w':'l')+'">'+esc((d>0?'+':'')+vnd(d*game.rate))+'</span>':'')+(p.returned?'<span class="ok">✓ đã trả NH</span>':'')+'</button>';
+  }).join('');
 }
 
 function rowHTML(p){
@@ -356,7 +393,8 @@ $('#joinF').addEventListener('submit',e=>{
   const name=$('#jName').value.trim();if(!name)return;
   const id=rid();
   if(!players.some(p=>p.id===myId()))store.set('me-'+gid,id);
-  save(async()=>{await db.doc('games/'+gid+'/players/'+id).set({name,buyIn:game.buyIn,cashOut:null,returned:false,joinedAt:Date.now()});$('#jName').value='';});
+  const self=store.get('me-'+gid)===id;
+  save(async()=>{await db.doc('games/'+gid+'/players/'+id).set({name,buyIn:game.buyIn,cashOut:null,returned:false,joinedAt:Date.now()});$('#jName').value='';if(self)closeDrawer();});
 });
 
 $('#rows').addEventListener('click',e=>{
@@ -388,19 +426,32 @@ $('#settle').addEventListener('click',async e=>{
   try{await navigator.clipboard.writeText(txt);b.textContent='Đã chép'}catch(err){b.textContent='Không chép được'}
   setTimeout(()=>{b.textContent='Sao chép kết quả'},1600);
 });
+function openDrawer(target){
+  const d=$('#drawer');d.classList.add('open');$('#scrim').hidden=false;
+  setTimeout(()=>{if(target)target.scrollIntoView({behavior:'smooth',block:'start'});else $('#db').scrollTop=0},120);
+}
+function closeDrawer(){$('#drawer').classList.remove('open');$('#scrim').hidden=true;$('#claimB').hidden=true}
+let claimId=null;
 $('#seats').addEventListener('click',e=>{
   const b=e.target.closest('.seat');if(!b)return;
-  if(!players.some(p=>p.id===myId())){store.set('me-'+gid,b.dataset.id);renderGame();return}
-  if(b.dataset.id===myId()){$('#hIn').focus();return}
+  const seated=players.some(p=>p.id===myId());
+  if(b.dataset.empty){openDrawer($('#joinF'));setTimeout(()=>$('#jName').focus({preventScroll:true}),350);return}
+  if(!seated){const p=players.find(x=>x.id===b.dataset.id);if(!p)return;claimId=p.id;const c=$('#claimB');c.hidden=false;c.textContent='Tôi là '+p.name+' – ngồi vào ghế này';openDrawer($('#joinF'));return}
+  if(b.dataset.id===myId()){openDrawer($('#hud'));return}
   const r=$('#rows .row[data-id="'+CSS.escape(b.dataset.id)+'"]');if(!r)return;
-  r.scrollIntoView({behavior:'smooth',block:'center'});r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash');
-  const inp=r.querySelector('input');if(inp&&!inp.disabled)setTimeout(()=>inp.focus({preventScroll:true}),350);
+  openDrawer(r);r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash');
 });
+$('#claimB').addEventListener('click',()=>{if(claimId&&gid){store.set('me-'+gid,claimId);claimId=null;closeDrawer();renderGame()}});
+$('#menuB').addEventListener('click',()=>openDrawer(null));
+$('#closeB').addEventListener('click',closeDrawer);
+$('#scrim').addEventListener('click',closeDrawer);
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+$('#back2').addEventListener('click',e=>{e.preventDefault();location.hash=''});
 const meP=()=>players.find(p=>p.id===myId());
 $('#hBorrow').addEventListener('click',()=>{const p=meP();if(p)borrow(p,1)});
 $('#hPay').addEventListener('click',()=>{const p=meP();if(p)payBank(p,$('#hIn').value,$('#hIn'))});
 $('#hIn').addEventListener('change',()=>{const p=meP();if(p&&!p.returned)setChips(p,$('#hIn').value,$('#hIn'))});
-$('#hLeave').addEventListener('click',()=>{try{localStorage.removeItem('me-'+gid)}catch(e){}renderGame()});
+$('#hLeave').addEventListener('click',()=>{try{localStorage.removeItem('me-'+gid)}catch(e){}closeDrawer();renderGame()});
 let rto;new ResizeObserver(()=>{clearTimeout(rto);rto=setTimeout(()=>{if(game)renderTable()},80)}).observe($('#tbl'));
 $('#endB').addEventListener('click',()=>{if(game)save(()=>db.doc('games/'+gid).update({ended:!game.ended}))});
 $('#delB').addEventListener('click',()=>{
