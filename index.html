@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bàn poker chia chip</title>
+<meta name="description" content="Ứng dụng quản lý chip poker cho nhóm bạn: tạo bàn, mọi người mở link vào nhận chip buy-in, ghi rebuy và số chip đang có, hiện mọi người ngồi quanh bàn tròn với chồng chip của mình. Cuối ván tự tính lời lỗ bằng tiền giả lập và gợi ý ai trả ai. Giao diện nỉ xanh bàn casino với chồng chip đỏ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bàn chơi giữa bạn bè, gọn, rõ tiền bạc
+   IDEA: mặt bàn nỉ casino + sổ ghi chip của nhà cái
+   PICTURE: dải nỉ xanh với chồng chip và tổng pot lớn
+   COLOUR/TYPE: nỉ xanh #0e5a3a, chip đỏ #d62839, trắng; Be Vietnam Pro 800/400
+   LAYOUT: dải nỉ trên cùng, sổ người chơi một cột, thanh toán bên dưới */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1410);--ink:light-dark(#12201a,#e8efe9);--mute:light-dark(#5d6e66,#93a69c);--line:light-dark(#dfe6e2,#21332a);--card:light-dark(#f5f8f6,#122019);--felt:#0e5a3a;--felt2:#0a4129;--red:#d62839;--win:light-dark(#0f7a48,#4fd18b);--lose:light-dark(#c4202f,#ff7b86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:24px;margin-bottom:14px}
+.wrap{max-width:860px;margin:0 auto}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:12px;border:0;padding:0 18px;font-weight:600;cursor:pointer;background:var(--red);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f2c14e;outline-offset:2px}
+input{min-height:44px;width:100%;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.msg{padding:12px 14px;border-radius:12px;background:var(--card);color:var(--mute);margin:12px 0}
+.msg.warn{background:light-dark(#fff1e6,#2a1a0e);color:light-dark(#8a3d00,#ffb877)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.felt{background:radial-gradient(120% 140% at 70% 10%,#14744b 0%,var(--felt) 45%,var(--felt2) 100%);color:#fff;position:relative;overflow:hidden}
+.felt .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.felt h1{font-size:clamp(30px,5vw,48px)}
+.felt p{margin:8px 0 0;color:#cfe8da}
+.figs{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:22px}
+.figs div{font-size:14px;color:#cfe8da}.figs b{display:block;font-size:clamp(24px,4vw,34px);color:#fff;font-weight:800}
+.chips{width:100%;height:190px}
+.chips g{animation:drop .6s ease-out both}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}}
+.back{color:#fff;text-decoration:none;font-size:15px;display:inline-block;margin-bottom:10px;opacity:.85}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:#ffffff22;margin-left:8px;vertical-align:middle;font-weight:600}
+@media(max-width:600px){.felt .wrap{grid-template-columns:1fr}.chips{height:120px;order:-1}}
+</style>
+<header class="felt band">
+  <div class="wrap">
+    <div>
+      <a class="back" id="back" href="#" hidden>← Tất cả bàn</a>
+      <h1 id="title">Bàn poker chia chip</h1>
+      <p id="sub">Tạo bàn, gửi link vào nhóm. Mỗi người vay ngân hàng chip để chơi, cuối ván trả lại để biết ai thắng.</p>
+      <div class="figs" id="figs"></div>
+    </div>
+    <svg class="chips" viewBox="0 0 300 190" aria-hidden="true">
+      <defs>
+        <symbol id="chip" viewBox="0 0 120 34">
+          <ellipse cx="60" cy="20" rx="58" ry="14" fill="#7d1520"/>
+          <rect x="2" y="14" width="116" height="6" fill="#7d1520"/>
+          <ellipse cx="60" cy="14" rx="58" ry="14" fill="currentColor"/>
+          <ellipse cx="60" cy="14" rx="58" ry="14" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="14 16"/>
+          <ellipse cx="60" cy="14" rx="36" ry="8.5" fill="none" stroke="#ffffff88" stroke-width="2"/>
+        </symbol>
+      </defs>
+      <ellipse cx="150" cy="176" rx="140" ry="12" fill="#00000040"/>
+      <g style="color:#d62839"><use href="#chip" x="20" y="146" width="120" height="34"/><use href="#chip" x="20" y="134" width="120" height="34"/><use href="#chip" x="20" y="122" width="120" height="34"/><use href="#chip" x="20" y="110" width="120" height="34"/><use href="#chip" x="20" y="98" width="120" height="34"/></g>
+      <g style="color:#f4f4f0;animation-delay:.15s"><use href="#chip" x="150" y="146" width="120" height="34"/><use href="#chip" x="150" y="134" width="120" height="34"/><use href="#chip" x="150" y="122" width="120" height="34"/></g>
+      <g style="color:#1f4fd1;animation-delay:.3s"><use href="#chip" x="88" y="62" width="120" height="34"/><use href="#chip" x="88" y="50" width="120" height="34"/><use href="#chip" x="88" y="38" width="120" height="34"/></g>
+    </svg>
+  </div>
+</header>
+
+<div id="status" class="wrap band" style="padding-bottom:0" hidden></div>
+
+<style>
+.create{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
+.create button{grid-column:1/-1;justify-self:start}
+.glist{list-style:none;padding:0;margin:0}
+.glist a{display:flex;justify-content:space-between;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;align-items:center}
+.glist a:hover b{text-decoration:underline}
+.glist small{color:var(--mute)}
+.ended{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 9px}
+@media(max-width:600px){.create{grid-template-columns:1fr 1fr}.create .wide{grid-column:1/-1}}
+</style>
+<main id="home" class="band"><div class="wrap">
+  <h2>Mở bàn mới</h2>
+  <form class="create" id="createF">
+    <div class="wide"><label for="cName">Tên bàn</label><input id="cName" maxlength="60" placeholder="Poker tối thứ 6"></div>
+    <div><label for="cRate">Giá 1 chip (đ)</label><input id="cRate" inputmode="numeric" value="1000"></div>
+    <div><label for="cBuy">Vay mỗi lần (chip)</label><input id="cBuy" inputmode="numeric" value="20"></div>
+    <button type="submit">Tạo bàn</button>
+  </form>
+  <h2 style="margin-top:36px">Bàn đã vào trên máy này</h2>
+  <ul class="glist" id="glist"><li class="msg">Đang tải…</li></ul>
+</div></main>
+
+<style>
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;background:var(--card);padding:16px;border-radius:16px;margin-bottom:28px}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(80px,.7fr) auto minmax(0,.9fr);gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.row.me{background:linear-gradient(90deg,light-dark(#e8f5ee,#13281d),transparent)}
+.who b{display:block}.who small{color:var(--mute);overflow-wrap:anywhere}
+.buy{display:flex;align-items:center;gap:6px}
+.buy button{width:44px;padding:0;background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-size:20px}
+.buy span{min-width:62px;text-align:center}
+.net{text-align:right;font-weight:800}
+.net small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.w{color:var(--win)}.l{color:var(--lose)}
+.head{font-size:13px;color:var(--mute);padding:6px 0;border-bottom:0}
+.lb{display:none;color:var(--mute);font-size:13px;width:56px}
+.pay{padding:0 14px;white-space:nowrap}.pay.done{background:light-dark(#e3f4ea,#16301f);color:var(--win)}
+.row.ret input{background:var(--card)}
+.seat .ok{font-size:11px;color:var(--win);font-weight:600}
+@media(max-width:600px){.join{grid-template-columns:1fr}.row{grid-template-columns:minmax(0,1fr) auto}.row .who{grid-column:1}.row .net{grid-column:2;grid-row:1}.row .buy{grid-column:1/-1}.row>div:nth-child(3){grid-column:1}.row .pay{grid-column:2}.head{display:none}.lb{display:block}}
+</style>
+<style>
+.tbl{position:relative;aspect-ratio:16/10;margin:0 auto 28px;max-width:760px}
+.felt-o{position:absolute;inset:11% 9%;border-radius:999px;background:radial-gradient(ellipse at 50% 40%,#17804f,var(--felt) 55%,var(--felt2));box-shadow:0 0 0 10px #5a3518,0 0 0 13px #3a210d,0 18px 40px #0005,inset 0 0 40px #0006;display:grid;place-items:center}
+.mid{text-align:center;color:#fff}.mid small{display:block;color:#cfe8da;font-size:13px}.mid b{font-size:clamp(22px,5vw,36px);font-weight:800;line-height:1.1}
+.seat{position:absolute;transform:translate(-50%,-50%);width:96px;min-height:0;padding:6px 4px;border-radius:14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);box-shadow:0 6px 16px #0002;display:grid;justify-items:center;gap:1px;font-weight:400;transition:transform .2s}
+.seat:hover{transform:translate(-50%,-50%) scale(1.05)}
+.seat.me:hover{transform:translate(-50%,-50%) scale(1.12)}
+.seat.me{border-color:#f2c14e;border-width:2.5px;box-shadow:0 0 0 3px #f2c14e66,0 6px 16px #0002}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff}
+.seat b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stk{font-weight:800;font-size:14px;display:flex;align-items:center;gap:4px}
+.stk i{width:12px;height:12px;border-radius:50%;background:var(--red);border:2px dashed #fff;box-shadow:0 0 0 1px #7d1520;flex:none}
+.dl{font-size:12px;font-weight:600}
+.row.flash{animation:fl 1.2s}@keyframes fl{from{background:#f2c14e55}}
+.seat.me{width:112px;transform:translate(-50%,-50%) scale(1.08);z-index:2}
+.seat.me .av{width:42px;height:42px;font-size:16px}
+.hud{background:linear-gradient(180deg,#123d29,#0b2c1d);color:#fff;border-radius:20px;padding:16px;margin:-8px auto 24px;max-width:560px;box-shadow:0 12px 30px #0004;display:grid;gap:12px}
+.hn{display:flex;align-items:center;gap:12px}.hn small{display:block;color:#cfe8da;font-size:14px}.hn b{font-size:18px}
+.hn>div{flex:1}.hnet{margin-left:auto;font-weight:800;font-size:clamp(16px,4.5vw,20px);white-space:nowrap}.hud .w{color:#5fe39a}.hud .l{color:#ff8d97}
+.hc{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:end}
+.hud label{color:#cfe8da}.hud input{background:#ffffff14;border-color:#ffffff33;color:#fff;font-size:18px;font-weight:600}
+.hud .ghost{color:#fff;border-color:#ffffff55}
+.hud .link,.jhint{background:none;color:#cfe8da;font-size:14px;font-weight:400;min-height:32px;padding:0;justify-self:start;text-decoration:underline}
+.jhint{grid-column:1/-1;color:var(--mute);text-decoration:none}
+@media(max-width:600px){.hc{grid-template-columns:1fr 1fr}.hc>div{grid-column:1/-1}}
+@media(max-width:600px){.tbl{aspect-ratio:3/4}.felt-o{inset:12% 14%}.seat{width:78px}.av{width:28px;height:28px;font-size:12px}}
+</style>
+<main id="game" class="band" hidden><div class="wrap">
+  <div class="tbl" id="tbl" aria-label="Bàn chơi">
+    <div class="felt-o"><div class="mid"><small>Ngân hàng đã cho vay</small><b class="num" id="pot">0</b><small id="potv"></small></div></div>
+    <div id="seats"></div>
+  </div>
+  <div class="hud" id="hud" hidden>
+    <div class="hn"><span class="av" id="hAv"></span><div><b id="hName"></b><small id="hDebt"></small></div><span class="hnet num" id="hNet"></span></div>
+    <div class="hc">
+      <div><label for="hIn">Chip đang có trong tay</label><input id="hIn" inputmode="numeric" placeholder="VD: 35"></div>
+      <button type="button" class="ghost" id="hBorrow">Vay thêm</button>
+      <button type="button" id="hPay">Trả ngân hàng</button>
+    </div>
+    <button type="button" class="link" id="hLeave">Không phải bạn? Đổi người</button>
+  </div>
+  <form class="join" id="joinF">
+    <div><label for="jName" id="jLab">Tên của bạn</label><input id="jName" maxlength="30" required></div>
+    <button type="submit" id="joinB">Vào bàn</button>
+    <small class="jhint" id="jHint">Đã có tên trên bàn? Bấm vào ghế của bạn để ngồi vào.</small>
+  </form>
+  <h2>Người chơi</h2>
+  <div class="rows" id="rows"></div>
+  <div id="check"></div>
+
+  <h2 style="margin-top:36px">Quyết toán với ngân hàng</h2>
+  <div id="settle"></div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:36px">
+    <button class="ghost" id="endB">Kết thúc ván</button>
+    <button class="ghost" id="delB">Xóa bàn</button>
+  </div>
+  <p class="msg">Gửi link bàn này vào nhóm chat. Ai mở link cũng tự nhập tên, ngồi vào bàn và vay chip được, không cần đăng nhập. <button type="button" class="ghost" id="copyLink" style="margin-top:8px">Sao chép link bàn</button></p>
+</div></main>
+
+<style>
+.tx{list-style:none;padding:0;margin:0}
+.tx li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.tx .amt{font-weight:800;font-size:20px}
+.tx small{display:block;color:var(--mute);overflow-wrap:anywhere}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n0=v=>Math.round(v).toLocaleString('vi-VN');
+const vnd=v=>n0(v)+'đ';
+const toNum=s=>{const n=Number(String(s).replace(/[^\d.-]/g,''));return isFinite(n)?n:NaN};
+const rid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let db=null,games=[],gid=null,game=null,players=[],unG=null,unP=null,delArm=false;
+
+function status(t){const s=$('#status');s.hidden=!t;s.innerHTML=t?'<div class="msg warn">'+esc(t)+'</div>':''}
+function figs(list){$('#figs').innerHTML=list.map(([k,v])=>'<div>'+esc(k)+'<b class="num">'+esc(v)+'</b></div>').join('')}
+const myId=()=>gid&&store.get('me-'+gid);
+
+function renderHome(){
+  $('#glist').innerHTML=games.length?games.map(g=>'<li><a href="#g-'+esc(g.id)+'"><span><b>'+esc(g.name)+'</b><br><small>1 chip = '+esc(vnd(g.rate))+' · buy-in '+esc(n0(g.buyIn))+' chip · '+esc(new Date(g.createdAt).toLocaleDateString('vi-VN'))+'</small></span>'+(g.ended?'<span class="ended">Đã xong</span>':'<span aria-hidden="true">→</span>')+'</a></li>').join(''):'<li class="msg">Chưa có bàn nào. Tạo bàn mới ở trên, hoặc mở link bàn bạn bè gửi.</li>';
+}
+
+function route(){
+  const m=location.hash.match(/^#g-([a-z0-9]+)$/);
+  const id=m?m[1]:null;
+  if(id===gid)return;
+  unG&&unG();unP&&unP();unG=unP=null;gid=id;game=null;players=[];$('#rows').innerHTML='';delArm=false;
+  $('#home').hidden=!!id;$('#game').hidden=!id;$('#back').hidden=!id;
+  if(!id){$('#title').textContent='Bàn poker chia chip';$('#sub').textContent='Tạo bàn, gửi link vào nhóm. Mỗi người vay ngân hàng chip để chơi, cuối ván trả lại để biết ai thắng.';figs([]);return}
+  $('#title').textContent='Đang mở bàn…';$('#sub').textContent='';
+  if(!db)return;
+  unG=db.doc('games/'+id).onSnapshot(s=>{
+    if(!s.exists){if(!s.metadata?.fromCache){$('#title').textContent='Không tìm thấy bàn';}return}
+    game=s.data();renderGame();
+  },e=>status('Không mở được bàn: '+e.message));
+  unP=db.collection('games/'+id+'/players').orderBy('joinedAt').onSnapshot(s=>{
+    players=s.docs.map(d=>({id:d.id,...d.data()}));renderGame();
+  },e=>status('Không tải được người chơi: '+e.message));
+}
+
+function renderGame(){
+  if(!game)return;
+  const rate=game.rate,buy=players.reduce((a,p)=>a+(p.buyIn||0),0);
+  $('#title').innerHTML=esc(game.name)+(game.ended?'<span class="tag">Đã xong</span>':'');
+  $('#sub').textContent='1 chip = '+vnd(rate)+' · mỗi người vay '+n0(game.buyIn)+' chip ('+vnd(game.buyIn*rate)+')';
+  const back=players.filter(p=>p.returned).reduce((a,p)=>a+(p.cashOut||0),0);
+  figs([['Ngân hàng cho vay',n0(buy)+' chip'],['Đã trả về ngân hàng',n0(back)+' chip'],['Người chơi',String(players.length)]]);
+  $('#joinB').textContent='Vào bàn · vay '+n0(game.buyIn)+' chip';
+  $('#endB').textContent=game.ended?'Mở lại ván':'Kết thúc ván';
+  $('#joinF').hidden=!!game.ended;
+  renderTable();renderHud();renderRows();renderSettle();
+}
+
+function renderHud(){
+  const me=players.find(p=>p.id===myId()),hud=$('#hud');
+  hud.hidden=!me;
+  $('#jLab').textContent=me?'Thêm người chơi (nhập giúp)':'Tên của bạn';
+  $('#joinB').textContent=me?'Thêm · vay '+n0(game.buyIn)+' chip':'Ngồi vào bàn · vay '+n0(game.buyIn)+' chip';
+  $('#jHint').hidden=!!me||!players.length;
+  if(!me)return;
+  const i=players.indexOf(me),av=$('#hAv');
+  av.style.background=COLORS[i%COLORS.length];av.textContent=initials(me.name);
+  $('#hName').textContent=me.name+' (bạn)';
+  $('#hDebt').textContent='Đang nợ ngân hàng '+n0(me.buyIn||0)+' chip = '+vnd((me.buyIn||0)*game.rate);
+  const inp=$('#hIn');
+  if(document.activeElement!==inp)inp.value=me.cashOut==null?'':n0(me.cashOut);
+  const lock=!!game.ended||!!me.returned;
+  inp.disabled=lock;$('#hBorrow').disabled=lock;$('#hBorrow').textContent='Vay thêm '+n0(game.buyIn);
+  $('#hPay').disabled=!!game.ended;$('#hPay').textContent=me.returned?'✓ Đã trả (sửa)':'Trả ngân hàng';
+  const net=$('#hNet');
+  if(me.cashOut==null){net.textContent='';net.className='hnet num'}
+  else{const d=me.cashOut-(me.buyIn||0);net.className='hnet num '+(d>0?'w':d<0?'l':'');net.textContent=(d>0?'+':'')+vnd(d*game.rate)}
+}
+const initials=n=>n.trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
+const COLORS=['#d62839','#1f4fd1','#e07a00','#7a3fd1','#0f8a6a','#c2185b','#3d5a80','#8d6e00','#00838f','#5d4037'];
+function renderTable(){
+  const buy=players.reduce((a,p)=>a+(p.buyIn||0),0);
+  const back=players.filter(p=>p.returned).reduce((a,p)=>a+(p.cashOut||0),0),nr=players.filter(p=>p.returned).length;
+  $('#pot').textContent=n0(buy)+' chip';$('#potv').textContent=vnd(buy*game.rate)+(nr?' · đã thu về '+n0(back)+' chip ('+nr+'/'+players.length+' người)':'');
+  const n=players.length,me=myId(),mi=Math.max(0,players.findIndex(p=>p.id===me));
+  const narrow=$('#tbl').clientWidth<600;
+  $('#seats').innerHTML=players.map((p,i)=>{
+    const k=(i-mi+n)%n,th=Math.PI/2+2*Math.PI*k/Math.max(n,1);
+    const x=50+(narrow?40:45)*Math.cos(th),y=50+(narrow?44:43)*Math.sin(th);
+    const stack=p.cashOut==null?(p.buyIn||0):p.cashOut,d=stack-(p.buyIn||0);
+    const ini=p.name.trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
+    return '<button type="button" class="seat'+(p.id===me?' me':'')+'" data-id="'+esc(p.id)+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%"><span class="av" style="background:'+COLORS[i%COLORS.length]+'">'+esc(ini)+'</span><b>'+esc(p.name)+'</b><span class="stk num"><i></i>'+esc(n0(stack))+'</span>'+(p.cashOut==null?'':'<span class="dl num '+(d>0?'w':d<0?'l':'')+'">'+esc((d>0?'+':'')+n0(d))+'</span>')+(p.returned?'<span class="ok">✓ đã trả NH</span>':'')+'</button>';
+  }).join('')||'';
+}
+
+function rowHTML(p){
+  return '<div class="who"><b></b><small></small></div>'+
+    '<div class="buy"><small class="lb">Nợ NH</small><button type="button" data-a="minus" aria-label="Bớt một lần vay">−</button><span class="num"></span><button type="button" data-a="plus" aria-label="Vay thêm ngân hàng">+</button></div>'+
+    '<div><input inputmode="numeric" data-a="out" placeholder="Chip đang có" aria-label="Số chip đang có"></div>'+
+    '<button type="button" class="pay" data-a="pay">Trả NH</button><div class="net num"></div>';
+}
+function renderRows(){
+  const box=$('#rows'),me=myId(),rate=game.rate;
+  if(!box.querySelector('.head'))box.innerHTML='<div class="row head"><span>Tên</span><span>Nợ ngân hàng (chip)</span><span>Chip đang có</span><span></span><span style="text-align:right">Thắng / thua</span></div>';
+  const keep=new Set(players.map(p=>p.id));
+  box.querySelectorAll('.row[data-id]').forEach(r=>{if(!keep.has(r.dataset.id))r.remove()});
+  if(!players.length&&!box.querySelector('.empty'))box.insertAdjacentHTML('beforeend','<div class="msg empty">Chưa ai vào bàn. Nhập tên ở trên để nhận chip.</div>');
+  if(players.length)box.querySelector('.empty')?.remove();
+  for(const p of players){
+    let r=box.querySelector('.row[data-id="'+CSS.escape(p.id)+'"]');
+    if(!r){r=document.createElement('div');r.className='row';r.dataset.id=p.id;r.innerHTML=rowHTML(p);box.appendChild(r)}
+    r.classList.toggle('me',p.id===me);
+    r.querySelector('.who b').textContent=p.name+(p.id===me?' (bạn)':'');
+    r.querySelector('.buy span').textContent=n0(p.buyIn||0);
+    const inp=r.querySelector('input');
+    if(document.activeElement!==inp)inp.value=p.cashOut==null?'':n0(p.cashOut);
+    const lock=!!game.ended||!!p.returned;
+    r.classList.toggle('ret',!!p.returned);
+    inp.disabled=lock;r.querySelectorAll('.buy button').forEach(b=>{b.disabled=lock});
+    const pb=r.querySelector('.pay');pb.disabled=!!game.ended;pb.classList.toggle('done',!!p.returned);pb.textContent=p.returned?'✓ Đã trả':'Trả NH';pb.setAttribute('aria-label',p.returned?'Đã trả ngân hàng, bấm để hoàn tác':'Trả toàn bộ chip đang có cho ngân hàng');
+    const net=r.querySelector('.net');
+    if(p.cashOut==null){net.innerHTML='<small>chưa nhập</small>'}
+    else{const v=(p.cashOut-(p.buyIn||0))*rate;net.className='net num '+(v>0?'w':v<0?'l':'');net.innerHTML=esc((v>0?'+':'')+vnd(v))+'<small>'+esc((v>0?'+':'')+n0(p.cashOut-(p.buyIn||0)))+' chip</small>'}
+  }
+}
+
+function settle(ps,rate){
+  const d=ps.map(p=>({p,v:Math.round((p.cashOut-(p.buyIn||0))*rate)}));
+  const cr=d.filter(x=>x.v>0).sort((a,b)=>b.v-a.v),de=d.filter(x=>x.v<0).map(x=>({p:x.p,v:-x.v})).sort((a,b)=>b.v-a.v);
+  const out=[];let i=0,j=0;
+  while(i<de.length&&j<cr.length){const a=Math.min(de[i].v,cr[j].v);if(a>0)out.push({from:de[i].p,to:cr[j].p,amt:a});de[i].v-=a;cr[j].v-=a;if(de[i].v<=0)i++;if(cr[j].v<=0)j++}
+  return out;
+}
+let txs=[];
+function renderSettle(){
+  const chk=$('#check'),st=$('#settle'),rate=game.rate;
+  const buy=players.reduce((a,p)=>a+(p.buyIn||0),0),back=players.filter(p=>p.returned).reduce((a,p)=>a+(p.cashOut||0),0);
+  const wait=players.filter(p=>!p.returned);
+  chk.innerHTML='';txs=[];
+  if(!players.length){st.innerHTML='<p class="msg">Chưa có ai vay chip.</p>';return}
+  if(wait.length){st.innerHTML='<p class="msg">Chơi xong, mỗi người nhập số chip đang có rồi bấm <b>Trả NH</b>. Còn chờ: '+esc(wait.map(p=>p.name).join(', '))+'.</p>';return}
+  if(back!==buy){const d=back-buy;chk.innerHTML='<p class="msg warn">Ngân hàng thu về '+esc(n0(back))+' chip nhưng đã cho vay '+esc(n0(buy))+' chip ('+(d>0?'thừa ':'thiếu ')+esc(n0(Math.abs(d)))+' chip). Đếm lại, bấm "✓ Đã trả" để mở khóa và sửa.</p>'}
+  const rank=players.map(p=>({p,c:p.cashOut-(p.buyIn||0)})).sort((a,b)=>b.c-a.c);
+  txs=rank.filter(x=>x.c!==0).map(x=>({name:x.p.name,c:x.c}));
+  const top=rank[0];
+  st.innerHTML=(top&&top.c>0?'<p class="msg" style="font-size:18px;color:var(--ink)">🏆 <b>'+esc(top.p.name)+'</b> thắng nhiều nhất: <b class="w">+'+esc(vnd(top.c*rate))+'</b></p>':'')+
+    '<ul class="tx">'+rank.map((x,i)=>'<li><span><b>'+(i+1)+'. '+esc(x.p.name)+'</b><small>vay '+esc(n0(x.p.buyIn||0))+' · trả '+esc(n0(x.p.cashOut))+' chip → '+esc(x.c>0?'ngân hàng trả lại':x.c<0?'nộp thêm cho ngân hàng':'hòa')+'</small></span><span class="amt num '+(x.c>0?'w':x.c<0?'l':'')+'">'+esc((x.c>0?'+':'')+vnd(x.c*rate))+'</span></li>').join('')+'</ul>'+
+    '<button type="button" class="ghost" id="copyAll" style="margin-top:14px">Sao chép kết quả</button>';
+}
+
+function borrow(p,sign){const v=Math.max(0,(p.buyIn||0)+sign*game.buyIn);save(()=>db.doc('games/'+gid+'/players/'+p.id).update({buyIn:v}))}
+function payBank(p,raw,inp){
+  if(p.returned){save(()=>db.doc('games/'+gid+'/players/'+p.id).update({returned:false}));return}
+  const v=String(raw).trim()===''?NaN:Math.round(toNum(raw));
+  if(!(v>=0)){if(inp){inp.focus();inp.placeholder='Nhập số chip trước'}return}
+  save(()=>db.doc('games/'+gid+'/players/'+p.id).update({cashOut:v,returned:true}));
+}
+function setChips(p,raw,inp){
+  const v=String(raw).trim()===''?null:toNum(raw);
+  if(v!==null&&!(v>=0)){inp.value='';return}
+  const val=v===null?null:Math.round(v);
+  if(val!==p.cashOut)save(()=>db.doc('games/'+gid+'/players/'+p.id).update({cashOut:val}));
+}
+async function save(fn){try{await fn()}catch(e){status('Không lưu được: '+(e.message||e)+'. Kiểm tra mạng rồi thử lại.')}}
+
+$('#createF').addEventListener('submit',e=>{
+  e.preventDefault();if(!db)return;
+  const rate=toNum($('#cRate').value),buy=toNum($('#cBuy').value);
+  if(!(rate>0)||!(buy>0)){status('Giá chip và buy-in phải lớn hơn 0.');return}
+  status('');const id=rid();
+  save(async()=>{await db.doc('games/'+id).set({name:$('#cName').value.trim()||'Poker '+new Date().toLocaleDateString('vi-VN'),rate,buyIn:Math.round(buy),createdAt:Date.now(),ended:false});location.hash='g-'+id});
+});
+
+$('#joinF').addEventListener('submit',e=>{
+  e.preventDefault();if(!db||!game)return;
+  const name=$('#jName').value.trim();if(!name)return;
+  const id=rid();
+  if(!players.some(p=>p.id===myId()))store.set('me-'+gid,id);
+  save(async()=>{await db.doc('games/'+gid+'/players/'+id).set({name,buyIn:game.buyIn,cashOut:null,returned:false,joinedAt:Date.now()});$('#jName').value='';});
+});
+
+$('#rows').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const r=b.closest('.row'),p=players.find(x=>x.id===r.dataset.id);if(!p)return;
+  if(b.dataset.a==='pay'){
+    if(p.returned){save(()=>db.doc('games/'+gid+'/players/'+p.id).update({returned:false}));return}
+    const inp=r.querySelector('input'),raw=inp.value.trim(),v=raw===''?NaN:Math.round(toNum(raw));
+    if(!(v>=0)){inp.focus();inp.placeholder='Nhập số chip trước';return}
+    save(()=>db.doc('games/'+gid+'/players/'+p.id).update({cashOut:v,returned:true}));return;
+  }
+  const v=Math.max(0,(p.buyIn||0)+(b.dataset.a==='plus'?game.buyIn:-game.buyIn));
+  save(()=>db.doc('games/'+gid+'/players/'+p.id).update({buyIn:v}));
+});
+$('#rows').addEventListener('change',e=>{
+  const inp=e.target.closest('input[data-a="out"]');if(!inp)return;
+  const p=players.find(x=>x.id===inp.closest('.row').dataset.id);if(!p)return;
+  const raw=inp.value.trim(),v=raw===''?null:toNum(raw);
+  if(v!==null&&!(v>=0)){inp.value='';return}
+  const val=v===null?null:Math.round(v);
+  if(val===p.cashOut)return;
+  save(()=>db.doc('games/'+gid+'/players/'+p.id).update({cashOut:val}));
+});
+
+$('#settle').addEventListener('click',async e=>{
+  const b=e.target.closest('#copyAll');if(!b||!game)return;
+  const rank=players.map(p=>({p,c:p.cashOut-(p.buyIn||0)})).sort((x,y)=>y.c-x.c);
+  const txt=game.name+' – kết quả với ngân hàng\n'+rank.map(x=>x.p.name+': '+(x.c>0?'+':'')+vnd(x.c*game.rate)+' (vay '+(x.p.buyIn||0)+', trả '+x.p.cashOut+' chip)').join('\n');
+  try{await navigator.clipboard.writeText(txt);b.textContent='Đã chép'}catch(err){b.textContent='Không chép được'}
+  setTimeout(()=>{b.textContent='Sao chép kết quả'},1600);
+});
+$('#seats').addEventListener('click',e=>{
+  const b=e.target.closest('.seat');if(!b)return;
+  if(!players.some(p=>p.id===myId())){store.set('me-'+gid,b.dataset.id);renderGame();return}
+  if(b.dataset.id===myId()){$('#hIn').focus();return}
+  const r=$('#rows .row[data-id="'+CSS.escape(b.dataset.id)+'"]');if(!r)return;
+  r.scrollIntoView({behavior:'smooth',block:'center'});r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash');
+  const inp=r.querySelector('input');if(inp&&!inp.disabled)setTimeout(()=>inp.focus({preventScroll:true}),350);
+});
+const meP=()=>players.find(p=>p.id===myId());
+$('#hBorrow').addEventListener('click',()=>{const p=meP();if(p)borrow(p,1)});
+$('#hPay').addEventListener('click',()=>{const p=meP();if(p)payBank(p,$('#hIn').value,$('#hIn'))});
+$('#hIn').addEventListener('change',()=>{const p=meP();if(p&&!p.returned)setChips(p,$('#hIn').value,$('#hIn'))});
+$('#hLeave').addEventListener('click',()=>{try{localStorage.removeItem('me-'+gid)}catch(e){}renderGame()});
+let rto;new ResizeObserver(()=>{clearTimeout(rto);rto=setTimeout(()=>{if(game)renderTable()},80)}).observe($('#tbl'));
+$('#endB').addEventListener('click',()=>{if(game)save(()=>db.doc('games/'+gid).update({ended:!game.ended}))});
+$('#delB').addEventListener('click',()=>{
+  if(!game)return;
+  if(!delArm){delArm=true;$('#delB').textContent='Bấm lần nữa để xóa hẳn';setTimeout(()=>{delArm=false;$('#delB').textContent='Xóa bàn'},4000);return}
+  const id=gid,ps=players.slice();
+  save(async()=>{for(const p of ps)await db.doc('games/'+id+'/players/'+p.id).delete();await db.doc('games/'+id).delete();location.hash=''});
+});
+$('#back').addEventListener('click',e=>{e.preventDefault();location.hash=''});
+addEventListener('hashchange',route);
+
+route();
+function ntfyAdapter(){
+  const BASE=window.NTFY_BASE||'https://ntfy.sh/',T=g=>'pkchip-'+g;
+  const LIST='pk-games',G={};let listSubs=new Set();
+  const loadList=()=>{try{return JSON.parse(localStorage.getItem(LIST)||'[]')}catch(e){return []}};
+  const saveList=l=>{try{localStorage.setItem(LIST,JSON.stringify(l.slice(0,30)))}catch(e){}};
+  const notifyList=()=>{const docs=loadList().map(g=>({id:g.id,data:()=>g}));listSubs.forEach(cb=>cb({docs}))};
+  const remember=(id,meta)=>{const l=loadList().filter(g=>g.id!==id);if(meta)l.unshift(Object.assign({id},meta));saveList(l);notifyList()};
+  function game(gid){
+    if(G[gid])return G[gid];
+    const g=G[gid]={meta:null,players:{},subs:new Set(),seen:new Set(),ready:false};
+    const emit=()=>g.subs.forEach(f=>f());
+    const apply=ev=>{
+      const merge=(o,d)=>Object.assign({},o||{},d);
+      if(ev.path===''){if(ev.op==='delete'){g.meta=null;remember(gid,null)}else{g.meta=ev.op==='set'?ev.data:merge(g.meta,ev.data);remember(gid,{name:g.meta.name,rate:g.meta.rate,buyIn:g.meta.buyIn,createdAt:g.meta.createdAt,ended:!!g.meta.ended})}}
+      else{const id=ev.path.split('/')[1];if(ev.op==='delete')delete g.players[id];else g.players[id]=ev.op==='set'?ev.data:merge(g.players[id],ev.data)}
+      emit();
+    };
+    const es=new EventSource(BASE+T(gid)+'/sse?since=all');
+    es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;if(g.seen.has(m.id))return;g.seen.add(m.id);apply(JSON.parse(m.message))}catch(err){}};
+    es.addEventListener('open',()=>{setTimeout(()=>{g.ready=true;emit()},1500)});
+    es.onerror=()=>{if(!g.ready)status('Đang kết nối lại…')};
+    g.pub=async ev=>{const r=await fetch(BASE+T(gid),{method:'POST',body:JSON.stringify(ev)});if(!r.ok)throw new Error(r.status===429?'gửi quá nhanh, chờ vài giây rồi thử lại':'lỗi mạng '+r.status)};
+    return g;
+  }
+  const parse=p=>{const a=p.split('/');return{gid:a[1],rel:a.length>=4?'players/'+a[3]:''}};
+  const doc=p=>{const {gid,rel}=parse(p);return{
+    onSnapshot(cb){const g=game(gid);const f=rel===''?()=>cb({exists:!!g.meta,metadata:{fromCache:!g.ready},data:()=>g.meta}):()=>cb({exists:!!g.players[rel.slice(8)],metadata:{fromCache:!g.ready},data:()=>g.players[rel.slice(8)]});g.subs.add(f);if(g.meta||g.ready)f();return()=>g.subs.delete(f)},
+    set:d=>game(gid).pub({op:'set',path:rel,data:d}),
+    update:d=>game(gid).pub({op:'update',path:rel,data:d}),
+    delete:()=>{if(rel==='')remember(gid,null);return game(gid).pub({op:'delete',path:rel})}}};
+  const collection=p=>{const q={orderBy(){return q},limit(){return q},onSnapshot(cb){
+    if(p==='games'){listSubs.add(cb);setTimeout(notifyList,0);return()=>listSubs.delete(cb)}
+    const g=game(p.split('/')[1]);const f=()=>cb({docs:Object.entries(g.players).sort((a,b)=>(a[1].joinedAt||0)-(b[1].joinedAt||0)).map(([id,v])=>({id,data:()=>v}))});
+    g.subs.add(f);f();return()=>g.subs.delete(f)}};return q};
+  return {doc,collection};
+}
+(()=>{
+  if(!window.EventSource||!window.fetch){status('Trình duyệt quá cũ, hãy mở bằng Chrome hoặc Safari.');return}
+  db=ntfyAdapter();
+  db.collection('games').onSnapshot(s=>{games=s.docs.map(d=>({id:d.id,...d.data()}));renderHome()});
+  gid=null;route();
+})();
+$('#copyLink').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(location.href);b.textContent='Đã chép link'}catch(err){b.textContent=location.href}setTimeout(()=>{b.textContent='Sao chép link bàn'},2000)});
+}
+</script>
+</body>
+</html>
