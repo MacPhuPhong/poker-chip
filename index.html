@@ -120,7 +120,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 @media(max-width:600px){.join{grid-template-columns:1fr}.row{grid-template-columns:minmax(0,1fr) auto}.row .who{grid-column:1}.row .net{grid-column:2;grid-row:1}.row .buy{grid-column:1/-1}.row>div:nth-child(3){grid-column:1}.row .pay{grid-column:2}.head{display:none}.lb{display:block}}
 </style>
 <style>
-.tbl{position:relative;flex:1;width:100%;max-width:1000px;margin:10px auto 84px;min-height:400px}
+.tbl{position:relative;flex:1;width:100%;max-width:1000px;margin:64px auto 84px;min-height:380px}
 .felt-o{position:absolute;inset:15% 11%;border-radius:999px;background:radial-gradient(ellipse at 50% 40%,#17804f,var(--felt) 55%,var(--felt2));box-shadow:0 0 0 10px #5a3518,0 0 0 13px #3a210d,0 18px 40px #0005,inset 0 0 40px #0006;display:grid;place-items:center}
 .mid{text-align:center;color:#fff}.mid small{display:block;color:#cfe8da;font-size:13px}.mid b{font-size:clamp(22px,5vw,36px);font-weight:800;line-height:1.1}
 .seat{position:absolute;transform:translate(-50%,-50%);width:96px;min-height:0;padding:6px 4px;border-radius:14px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);box-shadow:0 6px 16px #0002;display:grid;justify-items:center;gap:1px;font-weight:400;transition:transform .2s}
@@ -141,6 +141,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 .hc{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:end}
 .hud label{color:#cfe8da}.hud input{background:#ffffff14;border-color:#ffffff33;color:#fff;font-size:18px;font-weight:600}
 .hud .ghost{color:#fff;border-color:#ffffff55}
+#hPay{width:100%}
 .hud .link,.jhint{background:none;color:#cfe8da;font-size:14px;font-weight:400;min-height:32px;padding:0;justify-self:start;text-decoration:underline}
 .jhint{grid-column:1/-1;color:var(--mute);text-decoration:none}
 @media(max-width:600px){.hc{grid-template-columns:1fr 1fr}.hc>div{grid-column:1/-1}}
@@ -165,6 +166,9 @@ body.ingame #status{position:relative;z-index:5}
 .db h2{font-size:20px;margin:26px 0 10px}
 .drawer .hud{margin:0 0 16px;max-width:none}
 .drawer .hc{grid-template-columns:1fr 1fr}.drawer .hc>div{grid-column:1/-1}
+.hstat{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hstat div{background:#ffffff12;border-radius:12px;padding:8px 12px}.hstat small{display:block;color:#cfe8da;font-size:13px}.hstat b{font-size:22px}
+.hr2 input{background:#ffffff14;border-color:#ffffff33;color:#fff}.hr2 small{color:#cfe8da;font-size:12px}
+.seat .debt{font-size:11px;color:var(--mute)}
 .drawer .join{grid-template-columns:1fr;margin-bottom:16px}
 .drawer .row{grid-template-columns:minmax(0,1fr) auto}.drawer .row .who{grid-column:1}.drawer .row .net{grid-column:2;grid-row:1}.drawer .row .buy{grid-column:1/-1}.drawer .row>div:nth-child(3){grid-column:1}.drawer .row .pay{grid-column:2}.drawer .head{display:none}.drawer .lb{display:block}
 .drawer .msg{margin-top:0}
@@ -172,7 +176,7 @@ body.ingame #status{position:relative;z-index:5}
 <main id="game" hidden>
   <div class="topbar"><a class="tb" id="back2" href="#" aria-label="Về danh sách bàn">←</a><div class="tt"><b id="gTitle"></b><small id="gSub"></small></div><button type="button" class="tb" id="menuB" aria-label="Mở menu">☰</button></div>
   <div class="tbl" id="tbl" aria-label="Bàn chơi">
-    <div class="felt-o"><div class="mid"><small>Ngân hàng đã cho vay</small><b class="num" id="pot">0</b><small id="potv"></small></div></div>
+    <div class="felt-o"><div class="mid"><small>Ngân hàng · đang cho nợ</small><b class="num" id="pot">0</b><small id="potv"></small></div></div>
     <div id="seats"></div>
   </div>
   <div class="scrim" id="scrim" hidden></div>
@@ -181,11 +185,14 @@ body.ingame #status{position:relative;z-index:5}
     <div class="db" id="db">
   <div class="hud" id="hud" hidden>
     <div class="hn"><span class="av" id="hAv"></span><div><b id="hName"></b><small id="hDebt"></small></div><span class="hnet num" id="hNet"></span></div>
+    <div class="hstat"><div><small>Nợ ngân hàng</small><b class="num" id="hD"></b></div><div><small>Chip trong tay</small><b class="num" id="hC"></b></div></div>
     <div class="hc">
-      <div><label for="hIn">Chip đang có trong tay</label><input id="hIn" inputmode="numeric" placeholder="VD: 35"></div>
+      <div><label for="hIn">Sửa số chip đang có (sau mỗi ván bài)</label><input id="hIn" inputmode="numeric" placeholder="VD: 35"></div>
       <button type="button" class="ghost" id="hBorrow">Vay thêm</button>
-      <button type="button" id="hPay">Trả ngân hàng</button>
+      <button type="button" class="ghost" id="hRepay">Trả nợ</button>
     </div>
+    <div class="hr2"><input id="hAmt" inputmode="numeric" aria-label="Số chip muốn trả nợ" placeholder="Số chip trả nợ"><small>Để trống = trả hết mức có thể</small></div>
+    <button type="button" id="hPay">Tất toán với ngân hàng</button>
     <button type="button" class="link" id="hLeave">Không phải bạn? Đổi người</button>
   </div>
   <form class="join" id="joinF">
@@ -256,15 +263,17 @@ function route(){
   },e=>status('Không tải được người chơi: '+e.message));
 }
 
+const chipsOf=p=>p.cashOut==null?Math.max(0,(p.buyIn||0)-(p.repaid||0)):p.cashOut;
+const debtOf=p=>Math.max(0,(p.buyIn||0)-(p.repaid||0));
+const netOf=p=>chipsOf(p)-debtOf(p);
+const sgn=v=>(v>0?'+':'')+vnd(v);
 function renderGame(){
   if(!game)return;
-  const rate=game.rate,buy=players.reduce((a,p)=>a+(p.buyIn||0),0);
+  const rate=game.rate,lent=players.reduce((a,p)=>a+(p.buyIn||0),0),debt=players.reduce((a,p)=>a+debtOf(p),0);
   $('#title').innerHTML=esc(game.name)+(game.ended?'<span class="tag">Đã xong</span>':'');
-  $('#gTitle').textContent=game.name+(game.ended?' · Đã xong':'');$('#gSub').textContent='1 chip = '+vnd(game.rate)+' · '+players.length+' người';
+  $('#gTitle').textContent=game.name+(game.ended?' · Đã xong':'');$('#gSub').textContent='1 chip = '+vnd(rate)+' · '+players.length+' người';
   $('#sub').textContent='1 chip = '+vnd(rate)+' · mỗi người vay '+n0(game.buyIn)+' chip ('+vnd(game.buyIn*rate)+')';
-  const back=players.filter(p=>p.returned).reduce((a,p)=>a+(p.cashOut||0),0);
-  figs([['Ngân hàng cho vay',n0(buy)+' chip'],['Đã trả về ngân hàng',n0(back)+' chip'],['Người chơi',String(players.length)]]);
-  $('#joinB').textContent='Vào bàn · vay '+n0(game.buyIn)+' chip';
+  figs([['Ngân hàng cho vay',n0(lent)+' chip'],['Còn nợ ngân hàng',n0(debt)+' chip'],['Người chơi',String(players.length)]]);
   $('#endB').textContent=game.ended?'Mở lại ván':'Kết thúc ván';
   $('#joinF').hidden=!!game.ended;
   renderTable();renderHud();renderRows();renderSettle();
@@ -277,25 +286,24 @@ function renderHud(){
   $('#joinB').textContent=me?'Thêm · vay '+n0(game.buyIn)+' chip':'Ngồi vào bàn · vay '+n0(game.buyIn)+' chip';
   $('#jHint').hidden=!!me||!players.length;
   if(!me)return;
-  const i=players.indexOf(me),av=$('#hAv');
+  const i=players.indexOf(me),av=$('#hAv'),c=chipsOf(me),d=debtOf(me),nt=netOf(me),r=game.rate;
   av.style.background=COLORS[i%COLORS.length];av.textContent=initials(me.name);
   $('#hName').textContent=me.name+' (bạn)';
-  $('#hDebt').textContent='Đang nợ ngân hàng '+n0(me.buyIn||0)+' chip = '+vnd((me.buyIn||0)*game.rate);
-  const inp=$('#hIn');
-  if(document.activeElement!==inp)inp.value=me.cashOut==null?'':n0(me.cashOut);
-  const lock=!!game.ended||!!me.returned;
-  inp.disabled=lock;$('#hBorrow').disabled=lock;$('#hBorrow').textContent='Vay thêm '+n0(game.buyIn);
-  $('#hPay').disabled=!!game.ended;$('#hPay').textContent=me.returned?'✓ Đã trả (sửa)':'Trả ngân hàng';
-  const net=$('#hNet');
-  if(me.cashOut==null){net.textContent='';net.className='hnet num'}
-  else{const d=me.cashOut-(me.buyIn||0);net.className='hnet num '+(d>0?'w':d<0?'l':'');net.textContent=(d>0?'+':'')+vnd(d*game.rate)}
+  $('#hDebt').textContent='Đã vay '+n0(me.buyIn||0)+' · đã trả '+n0(me.repaid||0)+' chip'+(me.returned?' · đã tất toán':'');
+  $('#hD').textContent=n0(d)+' chip';$('#hC').textContent=n0(c)+' chip';
+  const net=$('#hNet');net.className='hnet num '+(nt>0?'w':nt<0?'l':'');net.textContent=sgn(nt*r);
+  const inp=$('#hIn');if(document.activeElement!==inp)inp.value=n0(c);
+  const lock=!!game.ended||!!me.returned,canPay=Math.min(c,d);
+  inp.disabled=lock;$('#hAmt').disabled=lock||canPay<=0;$('#hAmt').placeholder=canPay>0?'Trả tối đa '+n0(canPay)+' chip':'Không có gì để trả';
+  $('#hBorrow').disabled=lock;$('#hBorrow').textContent='Vay thêm '+n0(game.buyIn);
+  $('#hRepay').disabled=lock||canPay<=0;
+  $('#hPay').disabled=!!game.ended;$('#hPay').textContent=me.returned?'✓ Đã tất toán (bấm để mở lại)':'Tất toán: dùng chip trả hết nợ';
 }
 const initials=n=>n.trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
 const COLORS=['#d62839','#1f4fd1','#e07a00','#7a3fd1','#0f8a6a','#c2185b','#3d5a80','#8d6e00','#00838f','#5d4037'];
 function renderTable(){
-  const buy=players.reduce((a,p)=>a+(p.buyIn||0),0);
-  const back=players.filter(p=>p.returned).reduce((a,p)=>a+(p.cashOut||0),0),nr=players.filter(p=>p.returned).length;
-  $('#pot').textContent=n0(buy)+' chip';$('#potv').textContent=vnd(buy*game.rate)+(nr?' · đã thu về '+n0(back)+' chip ('+nr+'/'+players.length+' người)':'');
+  const lent=players.reduce((a,p)=>a+(p.buyIn||0),0),paid=players.reduce((a,p)=>a+(p.repaid||0),0),debt=lent-paid;
+  $('#pot').textContent=n0(debt)+' chip';$('#potv').textContent=vnd(debt*game.rate)+' · đã cho vay '+n0(lent)+(paid?' · đã thu '+n0(paid):'');
   const tb=$('#tbl'),tall=tb.clientHeight>tb.clientWidth*1.05;tb.classList.toggle('tall',tall);
   const me=myId(),seated=players.some(p=>p.id===me);
   const list=seated?players.slice():[{id:'',empty:true}].concat(players);
@@ -305,78 +313,84 @@ function renderTable(){
     const k=(i-mi+n)%n,th=Math.PI/2+2*Math.PI*k/Math.max(n,1);
     const x=50+rx*Math.cos(th),y=50+ry*Math.sin(th),pos='left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%';
     if(p.empty)return game.ended?'':'<button type="button" class="seat empty me" data-empty="1" style="'+pos+'"><span class="av">+</span><b>Ngồi vào bàn</b><span class="mny" style="color:#cfe8da">vay '+esc(n0(game.buyIn))+' chip</span></button>';
-    const ci=players.indexOf(p),stack=p.cashOut==null?(p.buyIn||0):p.cashOut,d=stack-(p.buyIn||0);
-    return '<button type="button" class="seat'+(p.id===me?' me':'')+'" data-id="'+esc(p.id)+'" style="'+pos+'"><span class="av" style="background:'+COLORS[ci%COLORS.length]+'">'+esc(initials(p.name))+'</span><b>'+esc(p.name)+'</b><span class="stk num"><i></i>'+esc(n0(stack))+'</span><span class="mny num">'+esc(vnd(stack*game.rate))+'</span>'+(d!==0?'<span class="dl num '+(d>0?'w':'l')+'">'+esc((d>0?'+':'')+vnd(d*game.rate))+'</span>':'')+(p.returned?'<span class="ok">✓ đã trả NH</span>':'')+'</button>';
+    const ci=players.indexOf(p),stack=chipsOf(p),dt=debtOf(p),nt=netOf(p);
+    return '<button type="button" class="seat'+(p.id===me?' me':'')+'" data-id="'+esc(p.id)+'" style="'+pos+'"><span class="av" style="background:'+COLORS[ci%COLORS.length]+'">'+esc(initials(p.name))+'</span><b>'+esc(p.name)+'</b><span class="stk num"><i></i>'+esc(n0(stack))+'</span><span class="debt num">nợ '+esc(n0(dt))+'</span><span class="dl num '+(nt>0?'w':nt<0?'l':'')+'">'+esc(sgn(nt*game.rate))+'</span>'+(p.returned?'<span class="ok">✓ tất toán</span>':'')+'</button>';
   }).join('');
 }
 
 function rowHTML(p){
   return '<div class="who"><b></b><small></small></div>'+
     '<div class="buy"><small class="lb">Nợ NH</small><button type="button" data-a="minus" aria-label="Bớt một lần vay">−</button><span class="num"></span><button type="button" data-a="plus" aria-label="Vay thêm ngân hàng">+</button></div>'+
-    '<div><input inputmode="numeric" data-a="out" placeholder="Chip đang có" aria-label="Số chip đang có"></div>'+
-    '<button type="button" class="pay" data-a="pay">Trả NH</button><div class="net num"></div>';
+    '<div><input inputmode="numeric" data-a="out" placeholder="Chip trong tay" aria-label="Số chip đang có"></div>'+
+    '<button type="button" class="pay" data-a="pay">Tất toán</button><div class="net num"></div>';
 }
 function renderRows(){
   const box=$('#rows'),me=myId(),rate=game.rate;
-  if(!box.querySelector('.head'))box.innerHTML='<div class="row head"><span>Tên</span><span>Nợ ngân hàng (chip)</span><span>Chip đang có</span><span></span><span style="text-align:right">Thắng / thua</span></div>';
+  if(!box.querySelector('.head'))box.innerHTML='<div class="row head"><span>Tên</span><span>Nợ ngân hàng (chip)</span><span>Chip trong tay</span><span></span><span style="text-align:right">Thắng / thua</span></div>';
   const keep=new Set(players.map(p=>p.id));
   box.querySelectorAll('.row[data-id]').forEach(r=>{if(!keep.has(r.dataset.id))r.remove()});
-  if(!players.length&&!box.querySelector('.empty'))box.insertAdjacentHTML('beforeend','<div class="msg empty">Chưa ai vào bàn. Nhập tên ở trên để nhận chip.</div>');
+  if(!players.length&&!box.querySelector('.empty'))box.insertAdjacentHTML('beforeend','<div class="msg empty">Chưa ai vào bàn. Nhập tên ở trên để vay chip.</div>');
   if(players.length)box.querySelector('.empty')?.remove();
   for(const p of players){
     let r=box.querySelector('.row[data-id="'+CSS.escape(p.id)+'"]');
     if(!r){r=document.createElement('div');r.className='row';r.dataset.id=p.id;r.innerHTML=rowHTML(p);box.appendChild(r)}
     r.classList.toggle('me',p.id===me);
     r.querySelector('.who b').textContent=p.name+(p.id===me?' (bạn)':'');
-    r.querySelector('.buy span').textContent=n0(p.buyIn||0);
+    r.querySelector('.who small').textContent='vay '+n0(p.buyIn||0)+' · đã trả '+n0(p.repaid||0);
+    r.querySelector('.buy span').textContent=n0(debtOf(p));
     const inp=r.querySelector('input');
-    if(document.activeElement!==inp)inp.value=p.cashOut==null?'':n0(p.cashOut);
+    if(document.activeElement!==inp)inp.value=n0(chipsOf(p));
     const lock=!!game.ended||!!p.returned;
     r.classList.toggle('ret',!!p.returned);
     inp.disabled=lock;r.querySelectorAll('.buy button').forEach(b=>{b.disabled=lock});
-    const pb=r.querySelector('.pay');pb.disabled=!!game.ended;pb.classList.toggle('done',!!p.returned);pb.textContent=p.returned?'✓ Đã trả':'Trả NH';pb.setAttribute('aria-label',p.returned?'Đã trả ngân hàng, bấm để hoàn tác':'Trả toàn bộ chip đang có cho ngân hàng');
-    const net=r.querySelector('.net');
-    if(p.cashOut==null){net.innerHTML='<small>chưa nhập</small>'}
-    else{const v=(p.cashOut-(p.buyIn||0))*rate;net.className='net num '+(v>0?'w':v<0?'l':'');net.innerHTML=esc((v>0?'+':'')+vnd(v))+'<small>'+esc((v>0?'+':'')+n0(p.cashOut-(p.buyIn||0)))+' chip</small>'}
+    const pb=r.querySelector('.pay');pb.disabled=!!game.ended;pb.classList.toggle('done',!!p.returned);pb.textContent=p.returned?'✓ Xong':'Tất toán';pb.setAttribute('aria-label',p.returned?'Đã tất toán, bấm để mở lại':'Dùng chip trong tay trả hết nợ ngân hàng');
+    const nt=netOf(p),net=r.querySelector('.net');
+    net.className='net num '+(nt>0?'w':nt<0?'l':'');net.innerHTML=esc(sgn(nt*rate))+'<small>'+esc((nt>0?'+':'')+n0(nt))+' chip</small>';
   }
 }
 
-function settle(ps,rate){
-  const d=ps.map(p=>({p,v:Math.round((p.cashOut-(p.buyIn||0))*rate)}));
-  const cr=d.filter(x=>x.v>0).sort((a,b)=>b.v-a.v),de=d.filter(x=>x.v<0).map(x=>({p:x.p,v:-x.v})).sort((a,b)=>b.v-a.v);
-  const out=[];let i=0,j=0;
-  while(i<de.length&&j<cr.length){const a=Math.min(de[i].v,cr[j].v);if(a>0)out.push({from:de[i].p,to:cr[j].p,amt:a});de[i].v-=a;cr[j].v-=a;if(de[i].v<=0)i++;if(cr[j].v<=0)j++}
-  return out;
-}
 let txs=[];
 function renderSettle(){
   const chk=$('#check'),st=$('#settle'),rate=game.rate;
-  const buy=players.reduce((a,p)=>a+(p.buyIn||0),0),back=players.filter(p=>p.returned).reduce((a,p)=>a+(p.cashOut||0),0);
-  const wait=players.filter(p=>!p.returned);
   chk.innerHTML='';txs=[];
   if(!players.length){st.innerHTML='<p class="msg">Chưa có ai vay chip.</p>';return}
-  if(wait.length){st.innerHTML='<p class="msg">Chơi xong, mỗi người nhập số chip đang có rồi bấm <b>Trả NH</b>. Còn chờ: '+esc(wait.map(p=>p.name).join(', '))+'.</p>';return}
-  if(back!==buy){const d=back-buy;chk.innerHTML='<p class="msg warn">Ngân hàng thu về '+esc(n0(back))+' chip nhưng đã cho vay '+esc(n0(buy))+' chip ('+(d>0?'thừa ':'thiếu ')+esc(n0(Math.abs(d)))+' chip). Đếm lại, bấm "✓ Đã trả" để mở khóa và sửa.</p>'}
-  const rank=players.map(p=>({p,c:p.cashOut-(p.buyIn||0)})).sort((a,b)=>b.c-a.c);
-  txs=rank.filter(x=>x.c!==0).map(x=>({name:x.p.name,c:x.c}));
+  const sum=players.reduce((a,p)=>a+netOf(p),0);
+  if(sum!==0)chk.innerHTML='<p class="msg warn">Tổng chip trong tay cả bàn đang '+(sum>0?'thừa ':'thiếu ')+esc(n0(Math.abs(sum)))+' chip so với số ngân hàng cho vay. Có người nhập sai số chip, đếm lại nhé.</p>';
+  const wait=players.filter(p=>!p.returned);
+  const rank=players.map(p=>({p,c:netOf(p)})).sort((a,b)=>b.c-a.c);
+  txs=rank;
   const top=rank[0];
-  st.innerHTML=(top&&top.c>0?'<p class="msg" style="font-size:18px;color:var(--ink)">🏆 <b>'+esc(top.p.name)+'</b> thắng nhiều nhất: <b class="w">+'+esc(vnd(top.c*rate))+'</b></p>':'')+
-    '<ul class="tx">'+rank.map((x,i)=>'<li><span><b>'+(i+1)+'. '+esc(x.p.name)+'</b><small>vay '+esc(n0(x.p.buyIn||0))+' · trả '+esc(n0(x.p.cashOut))+' chip → '+esc(x.c>0?'ngân hàng trả lại':x.c<0?'nộp thêm cho ngân hàng':'hòa')+'</small></span><span class="amt num '+(x.c>0?'w':x.c<0?'l':'')+'">'+esc((x.c>0?'+':'')+vnd(x.c*rate))+'</span></li>').join('')+'</ul>'+
+  st.innerHTML=(wait.length?'<p class="msg">'+(wait.length===players.length?'Đang chơi – bảng dưới là thắng thua tạm tính. ':'')+'Chưa tất toán: '+esc(wait.map(p=>p.name).join(', '))+'.</p>':'')+
+    (!wait.length&&top&&top.c>0?'<p class="msg" style="font-size:18px;color:var(--ink)">🏆 <b>'+esc(top.p.name)+'</b> thắng nhiều nhất: <b class="w">+'+esc(vnd(top.c*rate))+'</b></p>':'')+
+    '<ul class="tx">'+rank.map((x,i)=>{const d=debtOf(x.p),c=chipsOf(x.p);return '<li><span><b>'+(i+1)+'. '+esc(x.p.name)+'</b><small>'+esc(x.c>0?'trả hết nợ, còn dư '+n0(x.c)+' chip → thắng':x.c<0?'hết chip, còn nợ ngân hàng '+n0(-x.c)+' chip → thua':'hòa vốn')+'</small></span><span class="amt num '+(x.c>0?'w':x.c<0?'l':'')+'">'+esc(sgn(x.c*rate))+'</span></li>'}).join('')+'</ul>'+
     '<button type="button" class="ghost" id="copyAll" style="margin-top:14px">Sao chép kết quả</button>';
 }
 
-function borrow(p,sign){const v=Math.max(0,(p.buyIn||0)+sign*game.buyIn);save(()=>db.doc('games/'+gid+'/players/'+p.id).update({buyIn:v}))}
-function payBank(p,raw,inp){
-  if(p.returned){save(()=>db.doc('games/'+gid+'/players/'+p.id).update({returned:false}));return}
-  const v=String(raw).trim()===''?NaN:Math.round(toNum(raw));
-  if(!(v>=0)){if(inp){inp.focus();inp.placeholder='Nhập số chip trước'}return}
-  save(()=>db.doc('games/'+gid+'/players/'+p.id).update({cashOut:v,returned:true}));
+const upd=(p,d)=>save(()=>db.doc('games/'+gid+'/players/'+p.id).update(d));
+function borrow(p,sign){
+  const k=game.buyIn,c=chipsOf(p),d=debtOf(p);
+  if(sign>0)return upd(p,{buyIn:(p.buyIn||0)+k,cashOut:c+k});
+  if(d<k||c<k){status('Không bớt được: nợ hoặc chip trong tay ít hơn '+n0(k)+' chip.');return}
+  upd(p,{buyIn:(p.buyIn||0)-k,cashOut:c-k});
+}
+function repay(p,raw){
+  const c=chipsOf(p),d=debtOf(p),max=Math.min(c,d);
+  let x=String(raw||'').trim()===''?max:Math.round(toNum(raw));
+  if(!(x>0)){status('Nhập số chip muốn trả nợ.');return}
+  if(max<=0){status(d<=0?'Bạn không còn nợ ngân hàng.':'Bạn không còn chip để trả.');return}
+  x=Math.min(x,max);status('');
+  upd(p,{repaid:(p.repaid||0)+x,cashOut:c-x});
+}
+function settleP(p){
+  if(p.returned)return upd(p,{returned:false});
+  const c=chipsOf(p),x=Math.min(c,debtOf(p));
+  upd(p,{repaid:(p.repaid||0)+x,cashOut:c-x,returned:true});
 }
 function setChips(p,raw,inp){
-  const v=String(raw).trim()===''?null:toNum(raw);
-  if(v!==null&&!(v>=0)){inp.value='';return}
-  const val=v===null?null:Math.round(v);
-  if(val!==p.cashOut)save(()=>db.doc('games/'+gid+'/players/'+p.id).update({cashOut:val}));
+  const v=String(raw).trim()===''?NaN:toNum(raw);
+  if(!(v>=0)){inp.value=n0(chipsOf(p));return}
+  const val=Math.round(v);
+  if(val!==chipsOf(p))upd(p,{cashOut:val});
 }
 async function save(fn){try{await fn()}catch(e){status('Không lưu được: '+(e.message||e)+'. Kiểm tra mạng rồi thử lại.')}}
 
@@ -394,35 +408,24 @@ $('#joinF').addEventListener('submit',e=>{
   const id=rid();
   if(!players.some(p=>p.id===myId()))store.set('me-'+gid,id);
   const self=store.get('me-'+gid)===id;
-  save(async()=>{await db.doc('games/'+gid+'/players/'+id).set({name,buyIn:game.buyIn,cashOut:null,returned:false,joinedAt:Date.now()});$('#jName').value='';if(self)closeDrawer();});
+  save(async()=>{await db.doc('games/'+gid+'/players/'+id).set({name,buyIn:game.buyIn,repaid:0,cashOut:game.buyIn,returned:false,joinedAt:Date.now()});$('#jName').value='';if(self)closeDrawer();});
 });
 
 $('#rows').addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
-  const r=b.closest('.row'),p=players.find(x=>x.id===r.dataset.id);if(!p)return;
-  if(b.dataset.a==='pay'){
-    if(p.returned){save(()=>db.doc('games/'+gid+'/players/'+p.id).update({returned:false}));return}
-    const inp=r.querySelector('input'),raw=inp.value.trim(),v=raw===''?NaN:Math.round(toNum(raw));
-    if(!(v>=0)){inp.focus();inp.placeholder='Nhập số chip trước';return}
-    save(()=>db.doc('games/'+gid+'/players/'+p.id).update({cashOut:v,returned:true}));return;
-  }
-  const v=Math.max(0,(p.buyIn||0)+(b.dataset.a==='plus'?game.buyIn:-game.buyIn));
-  save(()=>db.doc('games/'+gid+'/players/'+p.id).update({buyIn:v}));
+  const p=players.find(x=>x.id===b.closest('.row').dataset.id);if(!p)return;
+  if(b.dataset.a==='pay')return settleP(p);
+  borrow(p,b.dataset.a==='plus'?1:-1);
 });
 $('#rows').addEventListener('change',e=>{
   const inp=e.target.closest('input[data-a="out"]');if(!inp)return;
-  const p=players.find(x=>x.id===inp.closest('.row').dataset.id);if(!p)return;
-  const raw=inp.value.trim(),v=raw===''?null:toNum(raw);
-  if(v!==null&&!(v>=0)){inp.value='';return}
-  const val=v===null?null:Math.round(v);
-  if(val===p.cashOut)return;
-  save(()=>db.doc('games/'+gid+'/players/'+p.id).update({cashOut:val}));
+  const p=players.find(x=>x.id===inp.closest('.row').dataset.id);if(p&&!p.returned)setChips(p,inp.value,inp);
 });
 
 $('#settle').addEventListener('click',async e=>{
   const b=e.target.closest('#copyAll');if(!b||!game)return;
-  const rank=players.map(p=>({p,c:p.cashOut-(p.buyIn||0)})).sort((x,y)=>y.c-x.c);
-  const txt=game.name+' – kết quả với ngân hàng\n'+rank.map(x=>x.p.name+': '+(x.c>0?'+':'')+vnd(x.c*game.rate)+' (vay '+(x.p.buyIn||0)+', trả '+x.p.cashOut+' chip)').join('\n');
+  const rank=players.map(p=>({p,c:netOf(p)})).sort((x,y)=>y.c-x.c);
+  const txt=game.name+' – kết quả với ngân hàng\n'+rank.map(x=>x.p.name+': '+sgn(x.c*game.rate)+(x.c>0?' (thắng)':x.c<0?' (thua, còn nợ NH)':'')).join('\n');
   try{await navigator.clipboard.writeText(txt);b.textContent='Đã chép'}catch(err){b.textContent='Không chép được'}
   setTimeout(()=>{b.textContent='Sao chép kết quả'},1600);
 });
@@ -449,8 +452,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 $('#back2').addEventListener('click',e=>{e.preventDefault();location.hash=''});
 const meP=()=>players.find(p=>p.id===myId());
 $('#hBorrow').addEventListener('click',()=>{const p=meP();if(p)borrow(p,1)});
-$('#hPay').addEventListener('click',()=>{const p=meP();if(p)payBank(p,$('#hIn').value,$('#hIn'))});
+$('#hPay').addEventListener('click',()=>{const p=meP();if(p)settleP(p)});
+$('#hRepay').addEventListener('click',()=>{const p=meP();if(p){repay(p,$('#hAmt').value);$('#hAmt').value=''}});
 $('#hIn').addEventListener('change',()=>{const p=meP();if(p&&!p.returned)setChips(p,$('#hIn').value,$('#hIn'))});
+$('#hAmt').addEventListener('keydown',e=>{if(e.key==='Enter')$('#hRepay').click()});
 $('#hLeave').addEventListener('click',()=>{try{localStorage.removeItem('me-'+gid)}catch(e){}closeDrawer();renderGame()});
 let rto;new ResizeObserver(()=>{clearTimeout(rto);rto=setTimeout(()=>{if(game)renderTable()},80)}).observe($('#tbl'));
 $('#endB').addEventListener('click',()=>{if(game)save(()=>db.doc('games/'+gid).update({ended:!game.ended}))});
